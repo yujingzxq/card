@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 适配手机端打开网址 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闽南师范大学校友卡在线生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background-color: #f0f2f5;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #802999;
+            margin-bottom: 30px;
+            font-size: 26px;
+        }
+        .main-box {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        /* 左侧填写表单区域 */
+        .form-wrap {
+            width: 380px;
+            background: #fff;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .form-item {
+            margin-bottom: 20px;
+        }
+        .form-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 15px;
+            color: #333;
+        }
+        .form-item input, .form-item select {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        .btn-generate {
+            width: 100%;
+            padding: 13px;
+            background: #802999;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+        .btn-download {
+            width: 100%;
+            padding: 13px;
+            background: #2678d9;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        /* 右侧实时校友卡预览区域（网页动态元素，不是单张图片） */
+        .card-preview-wrap {
+            width: 420px;
+        }
+        .card-box {
+            width: 100%;
+            aspect-ratio: 960 / 1600;
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+        /* 校友卡渐变背景图层 */
+        .card-bg {
+            width: 100%;
+            height: 100%;
+            background: url("card_bg.png") center / cover no-repeat;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        /* 动态文字图层（独立网页元素，实时刷新） */
+        .text-item {
+            position: absolute;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 18px;
+            z-index: 2;
+        }
+        .text-name { top: 38%; left: 10%; }
+        .text-id { top: 43%; left: 10%; }
+        .text-gender { top: 48%; left: 10%; }
+        .text-college { top: 53%; left: 10%; }
+        /* 上传照片动态图层 */
+        .user-photo-box {
+            width: 23%;
+            height: 20%;
+            position: absolute;
+            top: 36%;
+            right: 8%;
+            z-index: 2;
+        }
+        .user-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>闽南师范大学校友卡在线生成器</h1>
+    <div class="main-box">
+        <!-- 左侧填写表单 -->
+        <div class="form-wrap">
+            <div class="form-item">
+                <label>姓名</label>
+                <input type="text" id="inputName" placeholder="请输入你的姓名">
+            </div>
+            <div class="form-item">
+                <label>学号</label>
+                <input type="text" id="inputStuId" placeholder="请输入学号">
+            </div>
+            <div class="form-item">
+                <label>性别</label>
+                <select id="inputGender">
+                    <option value="">请选择性别</option>
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                </select>
+            </div>
+            <div class="form-item">
+                <label>学院</label>
+                <input type="text" id="inputCollege" placeholder="例：计算机学院">
+            </div>
+            <div class="form-item">
+                <label>上传白底证件照</label>
+                <input type="file" id="inputPhoto" accept="image/*">
+            </div>
+            <button class="btn-generate" id="renderCardBtn">实时生成校友卡</button>
+            <button class="btn-download" id="downloadCardBtn">下载高清校友卡图片</button>
+        </div>
+
+        <!-- 右侧实时动态校友卡预览（网页元素拼接，非静态图片） -->
+        <div class="card-preview-wrap">
+            <div class="card-box">
+                <!-- 卡片背景底图 -->
+                <div class="card-bg"></div>
+                <!-- 动态文字，输入信息后自动刷新 -->
+                <div class="text-item text-name">姓名：<span id="showName"></span></div>
+                <div class="text-item text-id">学号：<span id="showStuId"></span></div>
+                <div class="text-item text-gender">性别：<span id="showGender"></span></div>
+                <div class="text-item text-college">学院：<span id="showCollege"></span></div>
+                <!-- 动态上传证件照 -->
+                <div class="user-photo-box">
+                    < img class="user-photo" id="showPhoto" alt="证件照">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取页面所有元素
+        const inputName = document.getElementById("inputName");
+        const inputStuId = document.getElementById("inputStuId");
+        const inputGender = document.getElementById("inputGender");
+        const inputCollege = document.getElementById("inputCollege");
+        const inputPhoto = document.getElementById("inputPhoto");
+
+        const showName = document.getElementById("showName");
+        const showStuId = document.getElementById("showStuId");
+        const showGender = document.getElementById("showGender");
+        const showCollege = document.getElementById("showCollege");
+        const showPhoto = document.getElementById("showPhoto");
+
+        let uploadImgUrl = "";
+        // 读取上传证件照
+        inputPhoto.addEventListener("change", function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const fileReader = new FileReader();
+            fileReader.onload = function(res) {
+                uploadImgUrl = res.target.result;
+            }
+            fileReader.readAsDataURL(file);
+        })
+
+        // 点击按钮实时渲染卡片（网页动态刷新元素）
+        document.getElementById("renderCardBtn").addEventListener("click", function() {
+            const nameVal = inputName.value.trim();
+            const idVal = inputStuId.value.trim();
+            const genderVal = inputGender.value;
+            const collegeVal = inputCollege.value.trim();
+            if (!nameVal || !idVal || !genderVal || !collegeVal || !uploadImgUrl) {
+                alert("请完整填写全部信息，并上传证件照！");
+                return;
+            }
+            // 动态替换页面文字内容
+            showName.innerText = nameVal;
+            showStuId.innerText = idVal;
+            showGender.innerText = genderVal;
+            showCollege.innerText = collegeVal;
+            // 动态替换证件照
+            showPhoto.src = uploadImgUrl;
+            alert("校友卡已实时生成，右侧可查看效果！");
+        })
+
+        // 下载卡片高清图功能
+        document.getElementById("downloadCardBtn").addEventListener("click", function() {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = 960;
+            canvas.height = 1600;
+            // 绘制底图
+            const bgImg = new Image();
+            bgImg.src = "card_bg.png";
+            bgImg.onload = function() {
+                ctx.drawImage(bgImg,0,0,960,1600);
+                // 绘制文字
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 42px Microsoft YaHei";
+                ctx.fillText(`姓名：${showName.innerText}`,95,622);
+                ctx.fillText(`学号：${showStuId.innerText}`,95,678);
+                ctx.fillText(`性别：${showGender.innerText}`,95,732);
+                ctx.fillText(`学院：${showCollege.innerText}`,95,788);
+                // 绘制照片
+                const photoImg = new Image();
+                photoImg.src = uploadImgUrl;
+                photoImg.onload = function() {
+                    ctx.drawImage(photo,675,575,225,305);
+                    // 导出下载
+                    const a = document.createElement("a");
+                    a.download = "闽南师大校友卡.png";
+                    a.href = canvas.toDataURL("image/png");
+                    a.click();
+                }
+            }
+        })
+    </script>
+</body>
+</html>
